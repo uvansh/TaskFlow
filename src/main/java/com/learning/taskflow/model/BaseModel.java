@@ -6,6 +6,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
 @MappedSuperclass
 public class BaseModel {
