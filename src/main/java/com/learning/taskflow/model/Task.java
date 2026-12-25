@@ -13,7 +13,6 @@ public class Task extends BaseModel {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
 
     @NotBlank
     @Max(value = 150, message = "Title can not exceed 150 characters")
@@ -37,16 +36,10 @@ public class Task extends BaseModel {
     private Project project;
 
     public void setProject(Project project) {
-        this.project = project;
     }
 
-    public Project getProject(){
-        return project;
     }
 
-    public Long getId() {return id;}
-
-    public void setId(Long id) {
         this.id = id;
     }
 
