@@ -1,0 +1,6 @@
+package com.learning.taskflow.dto.project;
+
+public record UpdateProjectRequest(
+        String name,
+        String description
+) { }
