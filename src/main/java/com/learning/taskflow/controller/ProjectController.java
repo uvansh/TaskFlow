@@ -3,7 +3,9 @@ package com.learning.taskflow.controller;
 import com.learning.taskflow.dto.project.CreateProjectRequest;
 import com.learning.taskflow.dto.project.ProjectResponse;
 import com.learning.taskflow.dto.project.UpdateProjectRequest;
+import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.service.ProjectService;
+import com.learning.taskflow.service.TaskService;
 import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +17,14 @@ import java.util.List;
 @RequestMapping("/api/projects")
 public class ProjectController {
     private final ProjectService projectService;
+    private final TaskService taskService;
 
     public ProjectController(
-            ProjectService projectService
+            ProjectService projectService,
+            TaskService taskService
     ){
         this.projectService = projectService;
+        this.taskService = taskService;
     }
 
     @PostMapping
@@ -71,5 +76,14 @@ public class ProjectController {
         projectService.deleteProject(id);
 
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/tasks")
+    public ResponseEntity<List<TaskResponse>> getProjectTasks(
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(
+                taskService.getTasksByProject(id)
+        );
     }
 }

@@ -94,7 +94,7 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTaskByProject(Long projectId){
+    public List<TaskResponse> getTasksByProject(Long projectId){
         if(!projectRepository.existsById(projectId)){
             throw  new ResourceNotFoundException(
                     "Project not found with id: "+projectId
