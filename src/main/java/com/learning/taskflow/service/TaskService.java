@@ -3,6 +3,7 @@ package com.learning.taskflow.service;
 import com.learning.taskflow.dto.task.CreateTaskRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.dto.task.UpdateTaskRequest;
+import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
 import com.learning.taskflow.exception.ResourceNotFoundException;
 import com.learning.taskflow.mapper.ProjectMapper;
 import com.learning.taskflow.mapper.TaskMapper;
@@ -144,5 +145,18 @@ public class TaskService {
         task.getProject().getTasks().remove(task);
 
         taskRepository.delete(task);
+    }
+
+    @Transactional
+    public TaskResponse updateTaskStatus(
+            Long id,
+            UpdateTaskStatusRequest request
+    ){
+        Task task = findTaskOrThrow(id);
+        task.setStatus(request.status());
+
+        taskRepository.flush();
+
+        return taskMapper.toResponse(task);
     }
 }
