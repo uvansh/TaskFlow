@@ -52,6 +52,7 @@ public class ProjectService {
         log.info("Creating project: {}",request);
 
         if(projectRepository.existsByNameIgnoreCase(request.name())){
+            log.error("Project name already exists with {}",request.name());
             throw new DuplicateResourceException("Project name already exists");
         }
 
@@ -64,25 +65,27 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public ProjectResponse getProjectById(Long id){
-        log.debug("Retrieving project with id: {}",id);
+        log.info("Retrieving project with id: {}",id);
 
         return projectMapper.toResponse(findProjectOrThrow(id));
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> getAllProjects(){
-        log.debug("Retrieving all projects.");
+        log.info("Retrieving all projects.");
 
         return projectRepository.findAll()
-                .stream().map((project -> projectMapper.toResponse(project))).toList();
+                .stream()
+                .map((projectMapper::toResponse)).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> searchProjects(String name){
-        log.debug("Searching project with name: {}",name );
+        log.info("Searching project with name: {}",name );
 
         return projectRepository.findByNameContainingIgnoreCase(name)
-                .stream().map(project -> projectMapper.toResponse(project)).toList();
+                .stream()
+                .map(projectMapper::toResponse).toList();
     }
 
     @Transactional
@@ -94,8 +97,9 @@ public class ProjectService {
 
         Project project = findProjectOrThrow(id);
         if (projectRepository.existsByNameIgnoreCaseAndIdNot(request.name(),id)) {
+            log.error("Project name already exists");
             throw new DuplicateResourceException(
-                    "Project name already exits"
+                    "Project name already exists"
             );
         }
 
@@ -108,11 +112,12 @@ public class ProjectService {
 
     @Transactional
     public void deleteProject(Long id){
-        log.error("Cannot delete project {} it contains tasks",id);
+        log.info("Deleted project with id {} ",id);
 
         Project project = findProjectOrThrow(id);
 
         if(taskRepository.existsByProject_Id(id)){
+            log.error("Project contains tasks");
             throw new ResourceConflictException(
                     "Project contains tasks"
             );

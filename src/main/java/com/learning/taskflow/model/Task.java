@@ -3,8 +3,6 @@ package com.learning.taskflow.model;
 import com.learning.taskflow.enums.TaskPriority;
 import com.learning.taskflow.enums.TaskStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotBlank;
 
 import java.time.LocalDateTime;
 
@@ -15,11 +13,10 @@ public class Task extends BaseModel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank
-    @Max(value = 150, message = "Title can not exceed 150 characters")
+    @Column(nullable = false, length = 150)
     private String title;
 
-    @Max(value = 2000, message = "Description can not exceed 2000 characters.")
+    @Column(length = 2000)
     private String description;
 
     @Enumerated(EnumType.STRING)

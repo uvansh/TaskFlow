@@ -5,11 +5,12 @@ import com.learning.taskflow.enums.TaskStatus;
 import com.learning.taskflow.model.BaseModel;
 import com.learning.taskflow.model.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-public interface TaskRepository extends JpaRepository<Task, Long> {
+public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
     List<Task> findAllByStatus(TaskStatus status);
     List<Task> findAllByPriority(TaskPriority priority);
     List<Task> findAllByStatusAndPriority(TaskStatus status, TaskPriority priority);
