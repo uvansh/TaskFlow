@@ -7,7 +7,6 @@ import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.service.ProjectService;
 import com.learning.taskflow.service.TaskService;
 import jakarta.validation.Valid;
-import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -55,7 +54,7 @@ public class ProjectController {
 
     @GetMapping("/search")
     public ResponseEntity<List<ProjectResponse>> searchProjects(
-            @RequestBody String name
+            @Valid @RequestBody String name
     ){
         return ResponseEntity.ok(projectService.searchProjects(name));
     }
@@ -63,7 +62,7 @@ public class ProjectController {
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable Long id,
-            @RequestBody UpdateProjectRequest request
+            @Valid @RequestBody UpdateProjectRequest request
     ){
         ProjectResponse project = projectService.updateProject(id,request);
 

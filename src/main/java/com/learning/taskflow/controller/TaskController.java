@@ -1,11 +1,13 @@
 package com.learning.taskflow.controller;
 
 
+import com.learning.taskflow.dto.common.PageResponse;
 import com.learning.taskflow.dto.task.CreateTaskRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.dto.task.UpdateTaskRequest;
 import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
 import com.learning.taskflow.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,7 +27,7 @@ public class TaskController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskResponse> updateTaskStatus(
             @PathVariable Long id,
-            @RequestBody UpdateTaskStatusRequest request
+            @Valid @RequestBody UpdateTaskStatusRequest request
     ){
         return ResponseEntity.ok(
                 taskService.updateTaskStatus(id,request)
@@ -54,7 +56,7 @@ public class TaskController {
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> updateTask(
             @PathVariable Long id,
-            @RequestBody UpdateTaskRequest request
+            @Valid @RequestBody UpdateTaskRequest request
     ){
         return ResponseEntity.ok(taskService.updateTask(id,request));
     }
@@ -69,11 +71,26 @@ public class TaskController {
 
     @PostMapping
     public ResponseEntity<TaskResponse> createTask(
-            @RequestBody CreateTaskRequest request
+            @Valid @RequestBody CreateTaskRequest request
     ){
         TaskResponse response = taskService.createTask(request);
         return ResponseEntity
                 .created(URI.create("/api/tasks/"+response.id()))
                 .body(response);
+    }
+
+    @GetMapping("/paginated")
+    public ResponseEntity<PageResponse<TaskResponse>> getPaginatedTasks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String direction
+    ){
+        return ResponseEntity.ok(taskService.getPaginatedTasks(
+                page,
+                size,
+                sortBy,
+                direction
+        ));
     }
 }

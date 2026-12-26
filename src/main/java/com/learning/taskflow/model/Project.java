@@ -1,8 +1,6 @@
 package com.learning.taskflow.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotBlank;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.util.ArrayList;
@@ -16,11 +14,10 @@ public class Project extends BaseModel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Max(value = 100, message = "Name can not exceed 100 characters")
-    @NotBlank(message="Name cannot be empty")
+    @Column(nullable = false,length = 150)
     private String name;
 
-    @Max(value=1000, message = "Description cannot exceed 1000 characters.")
+    @Column(length = 2000)
     private String description;
 
     @OneToMany(mappedBy = "project",fetch = FetchType.LAZY)

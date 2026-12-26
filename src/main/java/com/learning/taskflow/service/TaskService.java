@@ -1,9 +1,11 @@
 package com.learning.taskflow.service;
 
+import com.learning.taskflow.dto.common.PageResponse;
 import com.learning.taskflow.dto.task.CreateTaskRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.dto.task.UpdateTaskRequest;
 import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
+import com.learning.taskflow.exception.InvalidRequestException;
 import com.learning.taskflow.exception.ResourceNotFoundException;
 import com.learning.taskflow.mapper.ProjectMapper;
 import com.learning.taskflow.mapper.TaskMapper;
@@ -11,13 +13,66 @@ import com.learning.taskflow.model.Project;
 import com.learning.taskflow.model.Task;
 import com.learning.taskflow.repository.ProjectRepository;
 import com.learning.taskflow.repository.TaskRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class TaskService {
+
+    private static final Logger log = LoggerFactory.getLogger(TaskService.class);
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id",
+            "title",
+            "status",
+            "priority",
+            "dueDate",
+            "createdAt",
+            "updatedAt"
+    );
+
+    private void validatePagination(
+            int page,
+            int size,
+            String sortBy,
+            String direction
+    ) {
+
+        if (page < 0) {
+            throw new InvalidRequestException(
+                    "Page number cannot be negative"
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new InvalidRequestException(
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+            throw new InvalidRequestException(
+                    "Invalid sorting field: " + sortBy
+            );
+        }
+
+        if (!"asc".equalsIgnoreCase(direction)
+                && !"desc".equalsIgnoreCase(direction)) {
+            throw new InvalidRequestException(
+                    "Sort direction must be asc or desc"
+            );
+        }
+    }
+
 
     private final TaskRepository taskRepository;
     private final TaskMapper taskMapper;
@@ -158,5 +213,31 @@ public class TaskService {
         taskRepository.flush();
 
         return taskMapper.toResponse(task);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<TaskResponse> getPaginatedTasks(
+            int page,
+            int size,
+            String sortBy,
+            String direction
+    ){
+        validatePagination(page,size,sortBy,direction);
+
+        Sort sort = Sort.by(
+                Sort.Direction.fromString(direction),
+                sortBy
+        );
+        if(!"id".equals(sortBy)){
+            sort = sort.and(Sort.by("id").ascending());
+        }
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<TaskResponse> responsePage = taskRepository
+                .findAll(pageable)
+                .map(taskMapper::toResponse);
+
+        return PageResponse.from(responsePage);
     }
 }
