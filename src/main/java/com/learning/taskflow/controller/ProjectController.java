@@ -6,6 +6,7 @@ import com.learning.taskflow.dto.project.UpdateProjectRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.service.ProjectService;
 import com.learning.taskflow.service.TaskService;
+import jakarta.validation.Valid;
 import org.apache.coyote.Response;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +30,7 @@ public class ProjectController {
 
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
-            @RequestBody CreateProjectRequest request
+            @Valid @RequestBody CreateProjectRequest request
     ){
         ProjectResponse response = projectService.createProject(request);
 
