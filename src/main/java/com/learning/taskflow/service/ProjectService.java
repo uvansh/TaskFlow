@@ -10,13 +10,17 @@ import com.learning.taskflow.mapper.ProjectMapper;
 import com.learning.taskflow.model.Project;
 import com.learning.taskflow.repository.ProjectRepository;
 import com.learning.taskflow.repository.TaskRepository;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.slf4j.Logger;
 
 @Service
 public class ProjectService {
+
+    private static final Logger log = LoggerFactory.getLogger(ProjectService.class);
 
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;
@@ -44,6 +48,9 @@ public class ProjectService {
     public ProjectResponse createProject(
             CreateProjectRequest request
     ){
+
+        log.info("Creating project: {}",request);
+
         if(projectRepository.existsByNameIgnoreCase(request.name())){
             throw new DuplicateResourceException("Project name already exists");
         }
@@ -57,18 +64,23 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public ProjectResponse getProjectById(Long id){
+        log.debug("Retrieving project with id: {}",id);
 
         return projectMapper.toResponse(findProjectOrThrow(id));
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> getAllProjects(){
+        log.debug("Retrieving all projects.");
+
         return projectRepository.findAll()
                 .stream().map((project -> projectMapper.toResponse(project))).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> searchProjects(String name){
+        log.debug("Searching project with name: {}",name );
+
         return projectRepository.findByNameContainingIgnoreCase(name)
                 .stream().map(project -> projectMapper.toResponse(project)).toList();
     }
@@ -78,6 +90,8 @@ public class ProjectService {
             Long id,
             UpdateProjectRequest request
     ){
+        log.info("Updating task with id {} as request {}",id,request);
+
         Project project = findProjectOrThrow(id);
         if (projectRepository.existsByNameIgnoreCaseAndIdNot(request.name(),id)) {
             throw new DuplicateResourceException(
@@ -94,7 +108,10 @@ public class ProjectService {
 
     @Transactional
     public void deleteProject(Long id){
+        log.error("Cannot delete project {} it contains tasks",id);
+
         Project project = findProjectOrThrow(id);
+
         if(taskRepository.existsByProject_Id(id)){
             throw new ResourceConflictException(
                     "Project contains tasks"
