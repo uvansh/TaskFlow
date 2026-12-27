@@ -5,7 +5,11 @@ import com.learning.taskflow.enums.TaskStatus;
 import com.learning.taskflow.model.Task;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.ArrayList;
 import java.util.Locale;
+import jakarta.persistence.criteria.Predicate;
+
+import java.util.List;
 
 public class TaskSpecification {
     public static Specification<Task> hasStatus(TaskStatus status){
@@ -38,5 +42,44 @@ public class TaskSpecification {
                         criteriaBuilder.lower(root.get("title")),
                         "%"+title.toLowerCase(Locale.ROOT)+"%"
                 );
+    }
+
+    public static Specification<Task> filterTasks(
+            TaskStatus status,
+            TaskPriority priority,
+            Long projectId,
+            String title
+    ){
+        return (root,query,cb)->{
+            List<Predicate> predicates = new ArrayList<>();
+
+            if(status!=null){
+                predicates.add(
+                        hasStatus(status).toPredicate(root,query,cb)
+                );
+            }
+            if(priority!=null){
+                predicates.add(
+                        hasPriority(priority).toPredicate(root,query,cb)
+                );
+            }
+
+            if(projectId!=null){
+                predicates.add(
+                        belongsToProject(projectId)
+                                .toPredicate(root,query,cb)
+                );
+            }
+
+            if(title!=null && !title.isBlank()){
+                predicates.add(
+                        titleContains(title)
+                                .toPredicate(root, query, cb)
+                );
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
     }
 }

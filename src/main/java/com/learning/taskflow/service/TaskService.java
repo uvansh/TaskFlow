@@ -5,6 +5,8 @@ import com.learning.taskflow.dto.task.CreateTaskRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.dto.task.UpdateTaskRequest;
 import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
+import com.learning.taskflow.enums.TaskPriority;
+import com.learning.taskflow.enums.TaskStatus;
 import com.learning.taskflow.exception.InvalidRequestException;
 import com.learning.taskflow.exception.ResourceNotFoundException;
 import com.learning.taskflow.mapper.ProjectMapper;
@@ -19,8 +21,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.learning.taskflow.specification.TaskSpecification;
 
 import java.util.List;
 import java.util.Set;
@@ -108,7 +112,8 @@ public class TaskService {
             TaskRepository taskRepository,
             TaskMapper taskMapper,
             ProjectRepository projectRepository,
-            ProjectMapper projectMapper){
+            ProjectMapper projectMapper
+    ){
         this.projectRepository = projectRepository;
         this.taskMapper = taskMapper;
         this.taskRepository = taskRepository;
@@ -220,7 +225,11 @@ public class TaskService {
             int page,
             int size,
             String sortBy,
-            String direction
+            String direction,
+            TaskStatus status,
+            TaskPriority priority,
+            Long projectId,
+            String title
     ){
         validatePagination(page,size,sortBy,direction);
 
@@ -234,10 +243,14 @@ public class TaskService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        Page<TaskResponse> responsePage = taskRepository
-                .findAll(pageable)
+        Specification<Task> specification = TaskSpecification.filterTasks(
+                status,priority,projectId,title
+        );
+
+        Page<TaskResponse> result = taskRepository
+                .findAll(specification, pageable)
                 .map(taskMapper::toResponse);
 
-        return PageResponse.from(responsePage);
+        return PageResponse.from(result);
     }
 }
