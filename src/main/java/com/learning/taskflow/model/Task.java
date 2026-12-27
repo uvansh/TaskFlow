@@ -7,6 +7,24 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(
+        name="tasks",
+        indexes={
+                @Index(
+                        name="idx_tasks_project_id",
+                        columnList="project_id"
+                ),
+                @Index(
+                        name="idx_tasks_due_date",
+                        columnList = "due_date"
+                ),
+                @Index(
+                        name="idx_tasks_created_at",
+                        columnList="created_at"
+                )
+        }
+)
+
 public class Task extends BaseModel {
 
     @Id

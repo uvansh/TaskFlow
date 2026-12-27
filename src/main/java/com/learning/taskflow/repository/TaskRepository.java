@@ -2,11 +2,16 @@ package com.learning.taskflow.repository;
 
 import com.learning.taskflow.enums.TaskPriority;
 import com.learning.taskflow.enums.TaskStatus;
-import com.learning.taskflow.model.BaseModel;
 import com.learning.taskflow.model.Task;
+import org.jspecify.annotations.NonNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,7 +22,18 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     List<Task> findAllByTitleContainingIgnoreCase(String title);
     List<Task> findAllByProject_Id(Long projectId);
     List<Task> findAllByDueDate(LocalDateTime time);
-    long countAllByStatus(TaskStatus status);
+    long countByStatus(TaskStatus status);
+    long countByDueDateBeforeAndStatusNot(
+            LocalDateTime date,
+            TaskStatus status
+    );
 
     boolean existsByProject_Id(Long projectId);
+
+    @Override
+    @EntityGraph(attributePaths = "project")
+    Page<Task> findAll(
+            @NonNull Specification<Task> spec,
+            @NonNull Pageable pageable
+    );
 }
