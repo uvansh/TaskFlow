@@ -6,6 +6,8 @@ import com.learning.taskflow.dto.task.CreateTaskRequest;
 import com.learning.taskflow.dto.task.TaskResponse;
 import com.learning.taskflow.dto.task.UpdateTaskRequest;
 import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
+import com.learning.taskflow.enums.TaskPriority;
+import com.learning.taskflow.enums.TaskStatus;
 import com.learning.taskflow.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -84,13 +86,15 @@ public class TaskController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createdAt") String sortBy,
-            @RequestParam(defaultValue = "desc") String direction
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) TaskPriority priority,
+            @RequestParam(required = false) Long projectId,
+            @RequestParam(required = false) String title
     ){
         return ResponseEntity.ok(taskService.getPaginatedTasks(
-                page,
-                size,
-                sortBy,
-                direction
+                page, size, sortBy, direction,
+                status, priority, projectId, title
         ));
     }
 }
