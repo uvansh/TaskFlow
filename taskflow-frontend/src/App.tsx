@@ -1,74 +1,87 @@
 import TaskList from './components/TaskList';
-import type { Task, CreateTaskInput } from './types/task';
-import { useState } from "react";
+import type { Task, CreateTaskInput, TaskStatus } from './types/task';
+import { useState, useEffect } from "react";
 import TaskForm from './components/TaskForm';
+import { getTasks, deleteTasks as deleteTaskApi } from './api/taskApi';
+import { updateTaskStatus } from './api/taskApi';
+import type { Project } from './types/project';
+import { getProjects } from './api/projectApi';
+import { createTask as createTaskApi } from "./api/taskApi";
+
 
 function App() {
 
-  const task1: Task = {
-    id: 1,
-    title: "Learn React",
-    description: "Understand components and props",
-    status: "PENDING",
-    priority: "HIGH",
-    dueDate: null,
-    projectId: 1,
-    projectName: "Frontend",
-    createdAt: "2026-12-27T10:00:00",
-    updatedAt: "2026-12-27T10:00:00"
-  };
-  const task2: Task = {
-    id: 2,
-    title: "Learn Java",
-    description: "Understand controllers and methods.",
-    status: "COMPLETED",
-    priority: "MEDIUM",
-    dueDate: "2026-12-27T10:00:00",
-    projectId: 1,
-    projectName: "Backend",
-    createdAt: "2026-12-27T10:00:00",
-    updatedAt: "2026-12-27T10:00:00",
-  };
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const [tasks, setTasks] = useState<Task[]>([
-    task1,
-    task2
-  ]);
+  const [projects, setProjects] = useState<Project[]>([]);
 
-  function deleteTask(id: number) { 
-    setTasks(previousTasks =>
-      previousTasks.filter(task => task.id !== id)
-    );
-  }
+  useEffect(() => { 
+    async function loadTasks() { 
+      try {
+        setLoading(true);
+        setError(null);
 
-  function completeTask(id: number) {
+        const [taskData, projectData] = await Promise.all([
+          getTasks(),
+          getProjects()
+        ]);
 
-    setTasks(previousTasks =>
-      previousTasks.map(task => {
-        if (task.id === id) {
-          return {
-            ...task,
-            status: "COMPLETED"
-          };
+        setTasks(taskData);
+        setProjects(projectData);
+
+      } catch (error) {
+        if (error instanceof Error) {
+          setError(error.message);
+        } else {
+          setError("Something went wrong");
         }
-        return task;
-      })
-    );
+      } finally { 
+        setLoading(false);
+      }
+    }
+    loadTasks();
+
+  }, [])
+
+  // Deleting task
+  async function deleteTask(id: number) { 
+    try {
+      await deleteTaskApi(id);
+
+      setTasks(previousTasks =>
+        previousTasks.filter(task => task.id !== id)
+      );
+    } catch (error) { 
+      console.error(error);
+      alert("Failed to delete task");
+    }
   }
 
-  function createTask(input: CreateTaskInput) { 
-    const newTask: Task = {
-      id: Date.now(),
-      title: input.title,
-      description: input.description,
-      priority: input.priority,
-      status: "PENDING",
-      dueDate: null,
-      projectId: 1,
-      projectName: "General",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+  // Mark task as completed
+  async function completeTask(id: number) {
+
+    try {
+      const updateTask = await updateTaskStatus(
+        id,
+        "COMPLETED"
+      );
+
+      setTasks(previousTasks =>
+        previousTasks.map(task =>
+          task.id === id ? updateTask : task
+        )
+      );
+
+    } catch (error) {
+      console.error(error);
+      alert("Failed to complete task");
+    }
+  }
+
+  async function createTask(input: CreateTaskInput) { 
+    const newTask = await createTaskApi(input);
 
     setTasks(previousTasks => [
       ...previousTasks,
@@ -76,24 +89,25 @@ function App() {
     ]);
   }
 
-  async function getTasks() {
-    const response = await fetch(
-      "http://localhost:8080/api/tasks"
-    );
-
-    const data = await response.json();
-
-    console.log(data);
-  }
-  getTasks()
 
   return (
     <>
       <div>
         <h1>TaskFlow</h1>
-        <TaskForm onCreate={createTask}/>
-        <TaskList tasks={tasks} onDelete={deleteTask} onComplete={completeTask} />
-        
+        <TaskForm projects={projects} onCreate={createTask} />
+        {loading ? (
+          <p>Loading tasks...</p>
+        ) : error ? (
+          <p style={{ color: "red" }}>
+            {error}
+          </p>
+          ) : (
+              <TaskList
+                tasks={tasks}
+                onDelete={deleteTask}
+                onComplete={completeTask}
+              />
+          )}
       </div>
     </>
   )

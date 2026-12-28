@@ -2,31 +2,54 @@ import { useState } from "react";
 import type { TaskPriority } from "../types/task";
 import type { SubmitEvent } from "react";
 import type { CreateTaskInput } from "../types/task";
-
+import type { Project } from "../types/project";
 
 interface TaskFormProps { 
-    onCreate: (input: CreateTaskInput) => void;
+    projects: Project[];
+    onCreate: (input: CreateTaskInput) => Promise<void>;
 }
 
-function TaskForm({ onCreate }: TaskFormProps) { 
+function TaskForm({projects, onCreate }: TaskFormProps) { 
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
+    const [projectId, setProjectId] = useState("");
+    const [dueDate, setDueDate] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    function handleSubmit(event: SubmitEvent<HTMLFormElement>) { 
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) { 
         event.preventDefault();
 
-        if (title.trim() === "") { 
+        if (title.trim() === ""||!projectId||submitting) { 
             return;
         }
-        onCreate({
-            title: title.trim(),
-            description,
-            priority
-        });
-        setTitle("");
-        setDescription("");
-        setPriority("MEDIUM");
+        try {
+            setSubmitting(true);
+            setError(null);
+
+            await onCreate({
+                title: title.trim(),
+                description,
+                priority,
+                projectId: Number(projectId),
+                dueDate: dueDate? `${dueDate}T00:00:00` : null
+            });
+            setTitle("");
+            setDescription("");
+            setPriority("MEDIUM");
+            setProjectId("");
+            setDueDate("");
+
+        } catch (error) {
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong"
+            );
+        } finally { 
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -39,8 +62,35 @@ function TaskForm({ onCreate }: TaskFormProps) {
                 <option value="MEDIUM">Medium</option>
                 <option value="HIGH">High</option>
             </select>
+            <label htmlFor="project">Project</label>
 
-            <button type="submit">Create Task</button>
+            <select
+                id="project"
+                value={projectId}
+                onChange={e => setProjectId(e.target.value)}
+                required
+            >
+                <option value="">Select a project</option>
+
+                {projects.map(project => (
+                    <option key={project.id} value={project.id}>
+                        {project.name}
+                    </option>
+                ))}
+            </select>
+
+            <label htmlFor="dueDate">Due date</label>
+            <input
+                id="dueDate"
+                type="date"
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+            />
+
+            <button type="submit" disabled={submitting}>
+                {submitting ? "Creating..." : "Create Task"}
+            </button>
+            {error && <p style={{color:"red"}}>{error}</p>}
         </form>
     );
 }
