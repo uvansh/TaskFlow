@@ -1,4 +1,4 @@
-import type { Task } from "../types/task";
+import type { CreateTaskInput, Task, TaskStatus } from "../types/task";
 
 const BASE_URL = "http://localhost:8080/api";
 
@@ -9,5 +9,55 @@ export async function getTasks(): Promise<Task[]> {
         throw new Error("Failed to fetch tasks");
     }
 
+    return await response.json();
+}
+
+export async function deleteTasks(id: number): Promise<void> { 
+    const resopnse = await fetch(`${BASE_URL}/tasks/${id}`, {
+        method: "DELETE"
+    });
+
+    if (!resopnse.ok) { 
+        throw new Error("Failed to delete task");
+    }
+}
+
+// For updating task status
+export async function updateTaskStatus(
+    id: number,
+    status: TaskStatus
+  ): Promise<Task> { 
+      const response = await fetch(
+          `${BASE_URL}/tasks/${id}/status`,
+          {
+              method: "PATCH",
+              headers: {
+                  "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ status })
+          }
+      );
+      if (!response.ok) { 
+          throw new Error("Failed to update task status");
+      }
+
+      return await response.json();
+}
+
+export async function createTask(
+    input: CreateTaskInput
+): Promise<Task> { 
+
+    const response = await fetch(`${BASE_URL}/tasks`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(input)
+    });
+
+    if (!response.ok) { 
+        throw new Error("Failed to create task");
+    }
     return await response.json();
 }

@@ -19,4 +19,6 @@ export interface CreateTaskInput {
     title: string;
     description: string;
     priority: TaskPriority;
+    projectId: number;
+    dueDate: string | null;
 }
