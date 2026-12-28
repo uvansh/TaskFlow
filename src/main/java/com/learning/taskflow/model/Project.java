@@ -31,6 +31,10 @@ public class Project extends BaseModel {
         task.setProject(this);
     }
 
+    public List<Task> getTasks() {
+        return tasks;
+    }
+
     public Long getId() {
         return id;
     }
