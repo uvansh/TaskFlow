@@ -7,13 +7,22 @@ import { updateTaskStatus } from '../api/taskApi';
 import type { Project } from '../types/project';
 import { getProjects } from '../api/projectApi';
 import { createTask as createTaskApi } from "../api/taskApi";
-
+import {
+    updateTask as updateTaskApi
+} from "../api/taskApi";
+import type { UpdateTaskInput } from '../types/task';
+import Modal from '../components/Modal';
 
 function TaskPage() {
 
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
+    const [editingTask, setEditingTask] =
+        useState<Task | null>(null);
+
+    const [isCreateModalOpen, setIsCreateModalOpen] =
+        useState(false);
 
     const [projects, setProjects] = useState<Project[]>([]);
 
@@ -44,6 +53,28 @@ function TaskPage() {
         loadTasks();
 
     }, [])
+
+    async function updateTask(input: UpdateTaskInput) {
+
+        if (!editingTask) {
+            return;
+        }
+
+        const updatedTask = await updateTaskApi(
+            editingTask.id,
+            input
+        );
+
+        setTasks(previousTasks =>
+            previousTasks.map(task =>
+                task.id === updatedTask.id
+                    ? updatedTask
+                    : task
+            )
+        );
+
+        setEditingTask(null);
+    }
 
     // Deleting task
     async function deleteTask(id: number) {
@@ -87,30 +118,90 @@ function TaskPage() {
             ...previousTasks,
             newTask
         ]);
+        setIsCreateModalOpen(false);
     }
 
 
-    return (
-        <>
-            <div>
-                <h1>TaskFlow</h1>
-                <TaskForm projects={projects} onCreate={createTask} />
+    return(
+        <div className="w-full space-y-6">
+
+            {/* Page Header */}
+            <div className="flex flex-wrap justify-between items-center gap-4">
+
+                <div>
+                    <h1 className="text-3xl font-bold text-slate-900">
+                        Tasks
+                    </h1>
+
+                    <p className="text-sm text-slate-500 mt-1">
+                        Manage and organize your tasks.
+                    </p>
+                </div>
+
+                <button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    className="bg-indigo-600 text-white px-4 py-3 rounded-lg font-medium hover:bg-indigo-700"
+                >
+                    + New Task
+                </button>
+
+            </div>
+
+            {/* Page Content */}
+            <div className="w-full">
+
                 {loading ? (
-                    <p>Loading tasks...</p>
+                    <p className="text-slate-500 text-center py-10">
+                        Loading tasks...
+                    </p>
+
                 ) : error ? (
-                    <p style={{ color: "red" }}>
+                    <p className="bg-red-50 text-red-600 p-4 rounded-lg">
                         {error}
                     </p>
+
                 ) : (
                     <TaskList
                         tasks={tasks}
                         onDelete={deleteTask}
                         onComplete={completeTask}
+                        onEdit={setEditingTask}
                     />
                 )}
+
             </div>
-        </>
-    )
+
+            {/* Create Task Modal */}
+            <Modal
+                isOpen={isCreateModalOpen}
+                title="Create Task"
+                onClose={() => setIsCreateModalOpen(false)}
+            >
+                <TaskForm
+                    projects={projects}
+                    onCreate={createTask}
+                />
+            </Modal>
+
+            {/* Edit Task Modal */}
+            <Modal
+                isOpen={editingTask !== null}
+                title="Edit Task"
+                onClose={() => setEditingTask(null)}
+            >
+                {editingTask && (
+                    <TaskForm
+                        key={editingTask.id}
+                        projects={projects}
+                        initialTask={editingTask}
+                        onCreate={createTask}
+                        onUpdate={updateTask}
+                    />
+                )}
+            </Modal>
+
+        </div>
+    );
 }
 
 export default TaskPage;
