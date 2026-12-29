@@ -22,3 +22,7 @@ export interface CreateTaskInput {
     projectId: number;
     dueDate: string | null;
 }
+
+export interface UpdateTaskInput extends CreateTaskInput { 
+    status: TaskStatus;
+}

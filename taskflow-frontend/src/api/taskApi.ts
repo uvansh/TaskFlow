@@ -1,4 +1,4 @@
-import type { CreateTaskInput, Task, TaskStatus } from "../types/task";
+import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from "../types/task";
 
 const BASE_URL = "http://localhost:8080/api";
 
@@ -45,6 +45,7 @@ export async function updateTaskStatus(
 }
 
 export async function createTask(
+
     input: CreateTaskInput
 ): Promise<Task> { 
 
@@ -59,5 +60,29 @@ export async function createTask(
     if (!response.ok) { 
         throw new Error("Failed to create task");
     }
+    return await response.json();
+}
+
+export async function updateTask(
+    id: number,
+    input: UpdateTaskInput
+): Promise<Task> {
+
+    const response = await fetch(`${BASE_URL}/tasks/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(input)
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => null);
+
+        throw new Error(
+            error?.message || "Failed to update task"
+        );
+    }
+
     return await response.json();
 }
