@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
-import type { Task, TaskFilters } from "../types/task";
-import type { Project } from "../types/project";
+import {
+    useQuery,
+} from "@tanstack/react-query";
 
+import type { TaskFilters } from "../types/task";
 import { getPaginatedTasks } from "../api/taskApi";
 import { getProjects } from "../api/projectApi";
 
@@ -13,109 +15,49 @@ export function useTasks(
     onPageChange: (page: number) => void
 ) {
 
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [projects, setProjects] = useState<Project[]>([]);
+    const taskQuery = useQuery({
+        queryKey: ["tasks", page, size, filters],
 
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+        queryFn: () =>
+            getPaginatedTasks(page, size, filters),
 
-    const [totalPages, setTotalPages] = useState(0);
-    const [totalElements, setTotalElements] = useState(0);
+        staleTime: 30_000
+    });
 
-    const [refreshKey, setRefreshKey] = useState(0);
+    const projectQuery = useQuery({
+        queryKey: ["projects"],
+        queryFn: getProjects
+    });
 
-    const {
-        title,
-        status,
-        priority,
-        projectId,
-        sortBy,
-        direction
-    } = filters;
+    const lastPage = taskQuery.data
+        ? Math.max(0, taskQuery.data.totalPages - 1)
+        : null;
+
+    const pageOutOfRange =
+        lastPage !== null && page > lastPage;
 
     useEffect(() => {
-
-        let cancelled = false;
-
-        async function loadData() {
-            try {
-                setLoading(true);
-                setError(null);
-
-                const [taskData, projectData] =
-                    await Promise.all([
-                        getPaginatedTasks(page, size, {
-                            title,
-                            status,
-                            priority,
-                            projectId,
-                            sortBy,
-                            direction
-                        }),
-                        getProjects()
-                    ]);
-
-                if (cancelled) return;
-
-                const lastPage = Math.max(
-                    0, taskData.totalPages - 1
-                );
-
-                if (page > lastPage) {
-                    onPageChange(lastPage);
-                    return;
-                }
-
-                setTasks(taskData.content);
-                setProjects(projectData);
-                setTotalPages(taskData.totalPages);
-                setTotalElements(taskData.totalElements);
-
-            } catch (error) {
-                if (!cancelled) {
-                    setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to load data"
-                    );
-                }
-            } finally {
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            }
+        if (lastPage !== null && page > lastPage) {
+            onPageChange(lastPage);
         }
+    }, [page, lastPage, onPageChange]);
 
-        loadData();
-
-        return () => {
-            cancelled = true;
-        };
-
-    }, [
-        page,
-        size,
-        title,
-        status,
-        priority,
-        projectId,
-        sortBy,
-        direction,
-        refreshKey,
-        onPageChange
-    ]);
-
-    function refreshTasks() {
-        setRefreshKey(previous => previous + 1);
-    }
 
     return {
-        tasks,
-        projects,
-        loading,
-        error,
-        totalPages,
-        totalElements,
-        refreshTasks
+        tasks: taskQuery.data?.content ?? [],
+        projects: projectQuery.data ?? [],
+
+        loading:
+            taskQuery.isPending ||
+            projectQuery.isPending ||
+            pageOutOfRange,
+
+        error:
+            taskQuery.error?.message ??
+            projectQuery.error?.message ??
+            null,
+
+        totalPages: taskQuery.data?.totalPages ?? 0,
+        totalElements: taskQuery.data?.totalElements ?? 0,
     };
 }

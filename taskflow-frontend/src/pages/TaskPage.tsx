@@ -1,42 +1,28 @@
 import TaskList from '../components/TaskList';
-import type { Task, CreateTaskInput } from '../types/task';
-import { useState, useEffect } from "react";
+import type { Task } from '../types/task';
+import { useState } from "react";
 import TaskForm from '../components/TaskForm';
-import { deleteTasks as deleteTaskApi, getPaginatedTasks } from '../api/taskApi';
-import { updateTaskStatus } from '../api/taskApi';
-import type { Project } from '../types/project';
-import { getProjects } from '../api/projectApi';
-import { createTask as createTaskApi } from "../api/taskApi";
-import {
-    updateTask as updateTaskApi
-} from "../api/taskApi";
-import type { UpdateTaskInput } from '../types/task';
+import { useTaskMutations } from '../hooks/useTaskMutations';
+import TaskFilters from '../components/TaskFilters';
 import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import type { TaskStatus, TaskPriority } from '../types/task';
+import { useTasks } from '../hooks/useTasks';
+import type { CreateTaskInput } from '../types/task';
+import type { UpdateTaskInput } from '../types/task';
+import { useDebounce } from '../hooks/useDebounce';
 
 function TaskPage() {
 
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
     const [editingTask, setEditingTask] =
         useState<Task | null>(null);
 
     const [isCreateModalOpen, setIsCreateModalOpen] =
         useState(false);
 
-    const [projects, setProjects] = useState<Project[]>([]);
-
     const [page, setPage] = useState(0);
 
     const [size, setSize] = useState(10);
-
-    const [totalPages, setTotalPages] = useState(0);
-
-    const [totalElements, setTotalElements] = useState(0);
-
-    const [refreshKey, setRefreshKey] = useState(0);
 
     const [search, setSearch] = useState("");
 
@@ -53,94 +39,10 @@ function TaskPage() {
     const [direction, setDirection] =
         useState<"asc" | "desc">("desc");
 
-    const [debouncedSearch, setDebouncedSearch] = useState("");
-
-    function refreshTasks() {
-        setRefreshKey(previous => previous + 1);
-    }
-
-    useEffect(() => {
-
-        const timer = setTimeout(() => {
-            setDebouncedSearch(search.trim());
-            setPage(0);
-        }, 400);
-
-        return () => clearTimeout(timer);
-
-    }, [search]);
-
-    useEffect(() => {
-
-        let cancelled = false;
-
-        async function loadTasks() {
-            try {
-                setLoading(true);
-                setError(null);
-
-                const [taskData, projectData] = await Promise.all([
-                    getPaginatedTasks(page, size,
-                        {
-                            title: debouncedSearch || undefined,
-                            status: status || undefined,
-                            priority: priority || undefined,
-                            projectId: projectId ? Number(projectId) : undefined,
-                            sortBy,
-                            direction
-                        }
-                    ),
-                    getProjects()
-                ]);
-
-                if (cancelled) return;
-
-                const lastPage = Math.max(0, taskData.totalPages - 1)
-
-                if (page > lastPage) { 
-                    setPage(lastPage);
-                    return;
-                }
-
-                setTasks(taskData.content);
-                setTotalElements(taskData.totalElements);
-                setTotalPages(taskData.totalPages);
-                setProjects(projectData);
-
-            } catch (error) {
-                if (!cancelled) {
-                    setError(error instanceof Error
-                        ? error.message
-                        :"Failed to load data"
-                    );
-                }
-            } finally {
-                if (!cancelled) { 
-                    setLoading(false);
-                }
-            }
-        }
-        loadTasks();
-
-        return () => {
-            cancelled = true;
-        };
-        
-    }, [
-        page,
-        size,
-        refreshKey,
-        debouncedSearch,
-        status,
-        priority,
-        projectId,
-        sortBy,
-        direction
-    ])
+    const debouncedSearch = useDebounce(search.trim(), 400);
 
     function resetFilters() {
         setSearch("");
-        setDebouncedSearch("");
         setStatus("");
         setPriority("");
         setProjectId("");
@@ -149,61 +51,94 @@ function TaskPage() {
         setPage(0);
     }
 
+    const {
+        tasks,
+        projects,
+        loading,
+        error,
+        totalPages,
+        totalElements,
+    } = useTasks(
+        page,
+        size,
+        {
+            title: debouncedSearch || undefined,
+            status: status || undefined,
+            priority: priority || undefined,
+            projectId: projectId
+                ? Number(projectId)
+                : undefined,
+            sortBy,
+            direction
+        },
+        setPage
+    );
+
+    const {
+        createMutation,
+        updateMutation,
+        deleteMutation,
+        statusMutation
+    } = useTaskMutations();
+
+    async function createTask(input: CreateTaskInput) {
+
+        await createMutation.mutateAsync(input);
+
+        setIsCreateModalOpen(false);
+    }
+
     async function updateTask(input: UpdateTaskInput) {
 
         if (!editingTask) {
             return;
         }
 
-        await updateTaskApi(
-            editingTask.id,
+        await updateMutation.mutateAsync({
+            id: editingTask.id,
             input
-        );
-
-        refreshTasks();
+        });
 
         setEditingTask(null);
     }
 
-    // Deleting task
+    const taskActionPending = deleteMutation.isPending || statusMutation.isPending;
+
     async function deleteTask(id: number) {
+
+        if (!window.confirm("Delete this task?")) {
+            return;
+        }
+
         try {
-            await deleteTaskApi(id);
-
-            refreshTasks();
-
+            await deleteMutation.mutateAsync(id);
         } catch (error) {
-            console.error(error);
-            alert("Failed to delete task");
+            alert(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to delete task"
+            );
         }
     }
 
-    // Mark task as completed
     async function completeTask(id: number) {
 
         try {
-            await updateTaskStatus(
+            await statusMutation.mutateAsync({
                 id,
-                "COMPLETED"
-            );
-
-            refreshTasks();
-
+                status: "COMPLETED"
+            });
         } catch (error) {
-            console.error(error);
-            alert("Failed to complete task");
+            alert(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to complete task"
+            );
         }
     }
 
-    async function createTask(input: CreateTaskInput) {
-        await createTaskApi(input);
 
-        refreshTasks();
-
-        setIsCreateModalOpen(false);
-    }
-
-    return(
+    return (
         <div className="w-full space-y-6">
 
             {/* Page Header */}
@@ -233,183 +168,137 @@ function TaskPage() {
                     type="search"
                     placeholder="Search tasks..."
                     value={search}
-                    onChange={e => setSearch(e.target.value)}
+                    onChange={e => { setSearch(e.target.value); setPage(0); }}
                     className="w-full border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                <TaskFilters
+                    search={search}
+                    status={status}
+                    priority={priority}
+                    projectId={projectId}
+                    sortBy={sortBy}
+                    direction={direction}
+                    projects={projects}
 
-                    <select
-                        aria-label="Task status"
-                        value={status}
-                        onChange={e => {
-                            setStatus(e.target.value as TaskStatus | "");
-                            setPage(0);
-                        }}
-                        className="border border-slate-300 rounded-lg p-3"
-                    >
-                        <option value="">All statuses</option>
-                        <option value="PENDING">Pending</option>
-                        <option value="IN_PROGRESS">In Progress</option>
-                        <option value="COMPLETED">Completed</option>
-                    </select>
+                    onSearchChange={value => {
+                        setSearch(value);
+                        setPage(0);
+                    }}
 
-                    <select
-                        aria-label="Task priority"
-                        value={priority}
-                        onChange={e => {
-                            setPriority(e.target.value as TaskPriority | "");
-                            setPage(0);
-                        }}
-                        className="border border-slate-300 rounded-lg p-3"
-                    >
-                        <option value="">All priorities</option>
-                        <option value="LOW">Low</option>
-                        <option value="MEDIUM">Medium</option>
-                        <option value="HIGH">High</option>
-                    </select>
+                    onStatusChange={value => {
+                        setStatus(value);
+                        setPage(0);
+                    }}
 
-                    <select
-                        aria-label="Project"
-                        value={projectId}
-                        onChange={e => {
-                            setProjectId(e.target.value);
-                            setPage(0);
-                        }}
-                        className="border border-slate-300 rounded-lg p-3"
-                    >
-                        <option value="">All projects</option>
+                    onPriorityChange={value => {
+                        setPriority(value);
+                        setPage(0);
+                    }}
 
-                        {projects.map(project => (
-                            <option key={project.id} value={project.id}>
-                                {project.name}
-                            </option>
-                        ))}
-                    </select>
+                    onProjectChange={value => {
+                        setProjectId(value);
+                        setPage(0);
+                    }}
 
-                    <select
-                        aria-label="Sort field"
-                        value={sortBy}
-                        onChange={e => {
-                            setSortBy(e.target.value);
-                            setPage(0);
-                        }}
-                        className="border border-slate-300 rounded-lg p-3"
-                    >
-                        <option value="createdAt">Created date</option>
-                        <option value="title">Title</option>
-                        <option value="dueDate">Due date</option>
-                        <option value="updatedAt">Last updated</option>
-                    </select>
+                    onSortChange={value => {
+                        setSortBy(value);
+                        setPage(0);
+                    }}
 
-                </div>
+                    onToggleDirection={() => {
+                        setDirection(previous =>
+                            previous === "asc" ? "desc" : "asc"
+                        );
+                        setPage(0);
+                    }}
 
-                <div className="flex flex-wrap items-center gap-3">
+                    onReset={resetFilters}
+                />
 
-                    <button
-                        onClick={() => {
-                            setDirection(previous =>
-                                previous === "asc" ? "desc" : "asc"
-                            );
-                            setPage(0);
-                        }}
-                        className="border border-slate-300 rounded-lg px-4 py-2"
-                    >
-                        {direction === "asc" ? "Ascending ↑" : "Descending ↓"}
-                    </button>
+                {/* Page Content */}
+                <div className="w-full">
 
-                    <button
-                        onClick={resetFilters}
-                        className="bg-slate-100 text-slate-700 rounded-lg px-4 py-2 hover:bg-slate-200"
-                    >
-                        Reset filters
-                    </button>
+                    {loading ? (
+                        <p className="text-slate-500 text-center py-10">
+                            Loading tasks...
+                        </p>
 
-                </div>
-
-            </div>
-
-            {/* Page Content */}
-            <div className="w-full">
-
-                {loading ? (
-                    <p className="text-slate-500 text-center py-10">
-                        Loading tasks...
-                    </p>
-
-                ) : error ? (
-                    <p className="bg-red-50 text-red-600 p-4 rounded-lg">
-                        {error}
-                    </p>
+                    ) : error ? (
+                        <p className="bg-red-50 text-red-600 p-4 rounded-lg">
+                            {error}
+                        </p>
 
                     ) : (
-                            <>
-                                <div className="flex justify-between items-center mb-4">
+                        <>
+                            <div className="flex justify-between items-center mb-4">
 
-                                    <p className="text-sm text-slate-500">
-                                        {totalElements} tasks found
-                                    </p>
+                                <p className="text-sm text-slate-500">
+                                    {totalElements} tasks found
+                                </p>
 
-                                    <select
-                                        value={size}
-                                        onChange={e => {
-                                            setSize(Number(e.target.value));
-                                            setPage(0);
-                                        }}
-                                        className="bg-white border border-slate-300 rounded-lg px-3 py-2"
-                                    >
-                                        <option value={5}>5 per page</option>
-                                        <option value={10}>10 per page</option>
-                                        <option value={20}>20 per page</option>
-                                    </select>
+                                <select
+                                    value={size}
+                                    onChange={e => {
+                                        setSize(Number(e.target.value));
+                                        setPage(0);
+                                    }}
+                                    className="bg-white border border-slate-300 rounded-lg px-3 py-2"
+                                >
+                                    <option value={5}>5 per page</option>
+                                    <option value={10}>10 per page</option>
+                                    <option value={20}>20 per page</option>
+                                </select>
 
-                                </div>
-                    <TaskList
-                        tasks={tasks}
-                        onDelete={deleteTask}
-                        onComplete={completeTask}
-                        onEdit={setEditingTask}
+                            </div>
+                            <TaskList
+                                tasks={tasks}
+                                onDelete={deleteTask}
+                                onComplete={completeTask}
+                                onEdit={setEditingTask}
+                                busy={taskActionPending}
                             />
 
-                    <Pagination 
-                    page={page}
-                    totalPages={totalPages}
-                    onPageChange={setPage}
-                                />
-                    </>
-                )}
+                            <Pagination
+                                page={page}
+                                totalPages={totalPages}
+                                onPageChange={setPage}
+                            />
+                        </>
+                    )}
+
+                </div>
+
+                {/* Create Task Modal */}
+                <Modal
+                    isOpen={isCreateModalOpen}
+                    title="Create Task"
+                    onClose={() => setIsCreateModalOpen(false)}
+                >
+                    <TaskForm
+                        projects={projects}
+                        onCreate={createTask}
+                    />
+                </Modal>
+
+                {/* Edit Task Modal */}
+                <Modal
+                    isOpen={editingTask !== null}
+                    title="Edit Task"
+                    onClose={() => setEditingTask(null)}
+                >
+                    {editingTask && (
+                        <TaskForm
+                            key={editingTask.id}
+                            projects={projects}
+                            initialTask={editingTask}
+                            onCreate={createTask}
+                            onUpdate={updateTask}
+                        />
+                    )}
+                </Modal>
 
             </div>
-
-            {/* Create Task Modal */}
-            <Modal
-                isOpen={isCreateModalOpen}
-                title="Create Task"
-                onClose={() => setIsCreateModalOpen(false)}
-            >
-                <TaskForm
-                    projects={projects}
-                    onCreate={createTask}
-                />
-            </Modal>
-
-            {/* Edit Task Modal */}
-            <Modal
-                isOpen={editingTask !== null}
-                title="Edit Task"
-                onClose={() => setEditingTask(null)}
-            >
-                {editingTask && (
-                    <TaskForm
-                        key={editingTask.id}
-                        projects={projects}
-                        initialTask={editingTask}
-                        onCreate={createTask}
-                        onUpdate={updateTask}
-                    />
-                )}
-            </Modal>
-
         </div>
     );
 }

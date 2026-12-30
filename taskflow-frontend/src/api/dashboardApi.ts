@@ -1,12 +1,8 @@
 import type { DashboardResponse } from "../types/dashboard";
-
-const BASE_URL = "http://localhost:8080/api";
+import apiClient from "./apiClient";
 
 export async function getDashboardStats(): Promise<DashboardResponse> { 
-    const reponse = await fetch(`${BASE_URL}/dashboard`);
+    const reponse = await apiClient.get("/dashboard");
 
-    if (!reponse.ok) { 
-        throw new Error("Failed to fetch dashboard statistics");
-    }
-    return await reponse.json();
+    return reponse.data;
 }
