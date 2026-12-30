@@ -26,3 +26,12 @@ export interface CreateTaskInput {
 export interface UpdateTaskInput extends CreateTaskInput { 
     status: TaskStatus;
 }
+
+export interface TaskFilters { 
+    title?: string;
+    status?: TaskStatus;
+    priority?: TaskPriority;
+    projectId?: number;
+    sortBy?: string;
+    direction: "asc" | "desc";
+}
