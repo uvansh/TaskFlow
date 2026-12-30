@@ -1,4 +1,5 @@
-import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from "../types/task";
+import type { CreateTaskInput, Task, TaskFilters, TaskStatus, UpdateTaskInput } from "../types/task";
+import type { PageResponse } from "../types/page";
 
 const BASE_URL = "http://localhost:8080/api";
 
@@ -85,4 +86,45 @@ export async function updateTask(
     }
 
     return await response.json();
+}
+
+export async function getPaginatedTasks(
+    page: number,
+    size: number,
+    filters: TaskFilters
+): Promise<PageResponse<Task>> { 
+
+    const params = new URLSearchParams({
+        page: String(page),
+        size: String(size),
+        sortBy: filters.sortBy??"createdAt",
+        direction: filters.direction
+    });
+
+    if (filters.title) {
+        params.set("title", filters.title);
+    }
+
+    if (filters.status) {
+        params.set("status", filters.status);
+    }
+
+    if (filters.priority) {
+        params.set("priority", filters.priority);
+    }
+
+    if (filters.projectId !== undefined) {
+        params.set("projectId", String(filters.projectId));
+    }
+
+    const response = await fetch(
+        `${BASE_URL}/tasks/paginated?${params.toString()}`
+    );
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch tasks");
+    }
+
+    return await response.json();
+
 }
