@@ -5,13 +5,15 @@ interface TaskCardProps {
     onDelete: (id: number) => void;
     onComplete: (id: number) => void;
     onEdit: (task: Task) => void;
+    busy: boolean;
 }
 
 function TaskCard({
     task,
     onDelete,
     onComplete,
-    onEdit
+    onEdit,
+    busy
 }: TaskCardProps) {
 
     const statusColors = {
@@ -68,8 +70,8 @@ function TaskCard({
 
                 <button
                     onClick={() => onComplete(task.id)}
-                    disabled={task.status === "COMPLETED"}
-                    className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm hover:bg-green-100 disabled:opacity-50"
+                    disabled={busy || task.status === "COMPLETED"}
+                    className="bg-green-50 text-green-700 px-3 py-2 rounded-lg text-sm hover:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     Complete
                 </button>
@@ -83,7 +85,8 @@ function TaskCard({
 
                 <button
                     onClick={() => onDelete(task.id)}
-                    className="bg-red-50 text-red-600 px-3 py-2 rounded-lg text-sm hover:bg-red-100"
+                    disabled={ busy}
+                    className="bg-red-50 text-red-600 px-3 py-2 rounded-lg text-sm hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     Delete
                 </button>

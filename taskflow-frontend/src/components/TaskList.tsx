@@ -6,9 +6,10 @@ interface TaskListProps {
     onDelete: (id: number) => void;
     onComplete: (id: number) => void;
     onEdit: (task: Task) => void;
+    busy: boolean;
 }
 
-function TaskList({ tasks, onDelete, onComplete, onEdit }: TaskListProps) {
+function TaskList({busy, tasks, onDelete, onComplete, onEdit }: TaskListProps) {
 
     if (tasks.length === 0) {
         return (
@@ -36,6 +37,7 @@ function TaskList({ tasks, onDelete, onComplete, onEdit }: TaskListProps) {
                     onDelete={onDelete}
                     onComplete={onComplete}
                     onEdit={onEdit}
+                    busy={ busy}
                 />
             ))}
 

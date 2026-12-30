@@ -1,75 +1,38 @@
 import type { Project, CreateProjectInput, UpdateProjectInput } from "../types/project";
-
-const BASE_URL = "http://localhost:8080/api";
+import apiClient from "./apiClient";
 
 export async function getProjects(): Promise<Project[]> { 
 
-    const response = await fetch(`${BASE_URL}/projects`);
+    const response = await apiClient.get<Project[]>("/projects");
 
-    if (!response.ok) { 
-        throw new Error("Failed to fetch projects");
-    }
-
-    return await response.json();
+    return response.data;
 }
 
 export async function createProject(
     input: CreateProjectInput
 ): Promise<Project> { 
-    const response = await fetch(`${BASE_URL}/projects`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(input)
-    });
+    const response = await apiClient.post<Project>(
+        "/projects",
+        input
+    );
 
-    if (!response.ok) { 
-        const error = await response.json().catch(() => null);
-
-        throw new Error(
-            error?.message || "Failed to create project"
-        );
-    }
-    return await response.json();
+    return response.data;
 }
 
 export async function deleteProject(id: number): Promise<void> {
 
-    const response = await fetch(`${BASE_URL}/projects/${id}`, {
-        method: "DELETE"
-    });
-
-    if (!response.ok) {
-        const error = await response.json().catch(() => null);
-
-        throw new Error(
-            error?.message || "Failed to delete project"
-        );
-    }
+    await apiClient.delete(`/project/${id}`);
 }
 
 export async function updateProject(
     id: number,
     input: UpdateProjectInput
 ): Promise<Project> { 
-    const response = await fetch(`${BASE_URL}/projects/${id}`,
-        {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(input)
-        }
+
+    const response = await apiClient.put<Project>(
+        `/projects/${id}`,
+        input
     );
 
-    if (!response.ok) { 
-        const error = await response.json().catch(() => null);
-
-        throw new Error(
-            error?.message || "Failed to update project"
-        );
-    }
-
-    return await response.json();
+    return response.data;
 }
