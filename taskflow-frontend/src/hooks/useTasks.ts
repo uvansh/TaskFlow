@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useProjects } from "./useProjects";
 
 import {
     useQuery,
@@ -6,7 +7,6 @@ import {
 
 import type { TaskFilters } from "../types/task";
 import { getPaginatedTasks } from "../api/taskApi";
-import { getProjects } from "../api/projectApi";
 
 export function useTasks(
     page: number,
@@ -24,10 +24,7 @@ export function useTasks(
         staleTime: 30_000
     });
 
-    const projectQuery = useQuery({
-        queryKey: ["projects"],
-        queryFn: getProjects
-    });
+    const projectQuery = useProjects();
 
     const lastPage = taskQuery.data
         ? Math.max(0, taskQuery.data.totalPages - 1)

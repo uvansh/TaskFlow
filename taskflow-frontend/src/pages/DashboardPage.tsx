@@ -1,45 +1,29 @@
-import { useState, useEffect } from "react";
-import type { DashboardResponse } from "../types/dashboard";
-import { getDashboardStats } from "../api/dashboardApi";
 import StatCard from "../components/StatCard";
-
-
+import { useDashboard } from "../hooks/useDashboard";
 
 function DashboardPage() { 
-    const [stats, setStats] = useState<DashboardResponse | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        async function loadDashboard() {
-            try {
-                const data = await getDashboardStats();
-                setStats(data);
-            } catch (error) {
-                setError(
-                    error instanceof Error
-                        ? error.message
-                        : "Something went wrong"
-                );
-            } finally {
-                setLoading(false);
-            }
-        }
-        loadDashboard();
-    }, []);
+    const {
+        data: stats,
+        isPending: loading,
+        error
+    } = useDashboard();
 
-    if (loading) { 
-        return <p> Loading dashboard...</p>
+    if (loading) {
+        return <p>Loading dashboard...</p>;
     }
 
-    if (error) { 
-        return <p className="text-red-600">{error}</p>
+    if (error) {
+        return (
+            <p className="text-red-600">
+                {error.message}
+            </p>
+        );
     }
 
-    if (!stats) { 
+    if (!stats) {
         return <p>No dashboard data available.</p>;
     }
-
 
     return (
         <div>

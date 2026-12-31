@@ -11,6 +11,7 @@ import { useTasks } from '../hooks/useTasks';
 import type { CreateTaskInput } from '../types/task';
 import type { UpdateTaskInput } from '../types/task';
 import { useDebounce } from '../hooks/useDebounce';
+import { toast } from 'sonner';
 
 function TaskPage() {
 
@@ -84,7 +85,7 @@ function TaskPage() {
     async function createTask(input: CreateTaskInput) {
 
         await createMutation.mutateAsync(input);
-
+        toast.success("Task created successfully");
         setIsCreateModalOpen(false);
     }
 
@@ -99,6 +100,8 @@ function TaskPage() {
             input
         });
 
+        toast.success("Task updated successfully");
+
         setEditingTask(null);
     }
 
@@ -112,8 +115,10 @@ function TaskPage() {
 
         try {
             await deleteMutation.mutateAsync(id);
+
+            toast.success("Task deleted successfully");
         } catch (error) {
-            alert(
+            toast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to delete task"
@@ -128,8 +133,10 @@ function TaskPage() {
                 id,
                 status: "COMPLETED"
             });
+
+            toast.success("Task completed");
         } catch (error) {
-            alert(
+            toast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to complete task"

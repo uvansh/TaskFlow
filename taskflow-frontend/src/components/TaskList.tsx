@@ -1,7 +1,7 @@
 import type { Task } from "../types/task";
 import TaskCard from "./TaskCard";
 
-interface TaskListProps { 
+interface TaskListProps {
     tasks: Task[];
     onDelete: (id: number) => void;
     onComplete: (id: number) => void;
@@ -9,7 +9,7 @@ interface TaskListProps {
     busy: boolean;
 }
 
-function TaskList({busy, tasks, onDelete, onComplete, onEdit }: TaskListProps) {
+function TaskList({ busy, tasks, onDelete, onComplete, onEdit }: TaskListProps) {
 
     if (tasks.length === 0) {
         return (
@@ -26,10 +26,10 @@ function TaskList({busy, tasks, onDelete, onComplete, onEdit }: TaskListProps) {
             </div>
         );
     }
-    
+
     return (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            
+
             {tasks.map(task => (
                 <TaskCard
                     key={task.id}
@@ -37,7 +37,7 @@ function TaskList({busy, tasks, onDelete, onComplete, onEdit }: TaskListProps) {
                     onDelete={onDelete}
                     onComplete={onComplete}
                     onEdit={onEdit}
-                    busy={ busy}
+                    busy={busy}
                 />
             ))}
 
