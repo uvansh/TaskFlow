@@ -19,12 +19,18 @@ export function useTaskMutations() {
 
     const queryClient = useQueryClient();
 
-    function invalidateTasks() {
-        return queryClient.invalidateQueries({
-            queryKey: ["tasks"]
-        });
-    }
+    async function invalidateTasks() {
 
+        await Promise.all([
+            queryClient.invalidateQueries({
+                queryKey: ["tasks"]
+            }),
+    
+            queryClient.invalidateQueries({
+                queryKey: ["dashboard"]
+            })
+        ]);
+    }
     const createMutation = useMutation({
         mutationFn: createTask,
         onSuccess: invalidateTasks

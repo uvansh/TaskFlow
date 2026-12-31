@@ -1,70 +1,53 @@
-import { useState, useEffect } from "react";
-import type { Project, CreateProjectInput, UpdateProjectInput } from "../types/project";
-import Modal from "../components/Modal";
-import {
-    getProjects,
-    createProject as createProjectApi,
-    deleteProject as deleteProjectApi,
-    updateProject as updateProjectApi
-} from "../api/projectApi";
-
-import ProjectCard from "../components/ProjectCard";
+import { useProjects } from "../hooks/useProjects";
+import { useProjectMutations } from "../hooks/useProjectMutations";
+import { toast } from "sonner";
+import type { CreateProjectInput } from "../types/project";
 import ProjectForm from "../components/ProjectForm";
+import Modal from "../components/Modal";
+import ProjectCard from "../components/ProjectCard";
+import { useState } from "react";
+import type { Project } from "../types/project";
+import type { UpdateProjectInput } from "../types/project";
 
 function ProjectsPage() {
 
-    const [projects, setProjects] = useState<Project[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
 
-    useEffect(() => {
-        async function loadProjects() {
-            try {
-                const data = await getProjects();
-                setProjects(data);
-            } catch (error) {
-                setError(
-                    error instanceof Error
-                        ? error.message
-                        : "Failed to load projects"
-                );
-            } finally {
-                setLoading(false);
-            }
-        }
 
-        loadProjects();
-    }, []);
+    const {
+        data: projects = [],
+        isPending: loading,
+        error: projectError
+    } = useProjects();
+
+    const error = projectError?.message ?? null;
+
+    const {
+        createMutation,
+        updateMutation,
+        deleteMutation
+    } = useProjectMutations();
 
     async function createProject(input: CreateProjectInput) {
-        const newProject = await createProjectApi(input);
 
-        setProjects(previous =>
-            [...previous, newProject]
-        );
+        await createMutation.mutateAsync(input);
+
+        toast.success("Project created successfully");
+
         setIsModalOpen(false);
     }
 
     async function updateProject(input: UpdateProjectInput) {
 
-        if (!editingProject) {
-            return;
-        }
+        if (!editingProject) return;
 
-        const updatedProject = await updateProjectApi(
-            editingProject.id,
+        await updateMutation.mutateAsync({
+            id: editingProject.id,
             input
-        );
+        });
 
-        setProjects(previous =>
-            previous.map(project =>
-                project.id === updatedProject.id
-                    ? updatedProject
-                    : project
-            )
-        );
+        toast.success("Project updated successfully");
 
         setEditingProject(null);
     }
@@ -76,14 +59,14 @@ function ProjectsPage() {
         }
 
         try {
-            await deleteProjectApi(id);
 
-            setProjects(previous =>
-                previous.filter(project => project.id !== id)
-            );
+            await deleteMutation.mutateAsync(id);
+
+            toast.success("Project deleted successfully");
 
         } catch (error) {
-            alert(
+
+            toast.error(
                 error instanceof Error
                     ? error.message
                     : "Failed to delete project"
@@ -92,11 +75,19 @@ function ProjectsPage() {
     }
 
     if (loading) {
-        return <p>Loading projects...</p>;
+        return (
+            <div className="text-center py-10 text-slate-500">
+                Loading projects...
+            </div>
+        );
     }
 
     if (error) {
-        return <p className="text-red-600">{error}</p>;
+        return (
+            <div className="bg-red-50 text-red-600 p-4 rounded-lg">
+                {error}
+            </div>
+        );
     }
 
     return (
@@ -150,6 +141,7 @@ function ProjectsPage() {
                             project={project}
                             onDelete={deleteProject}
                             onEdit={setEditingProject}
+                            
                         />
                     ))}
 
