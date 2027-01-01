@@ -6,8 +6,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -21,18 +24,30 @@ public class SecurityConfig {
             HttpSecurity http
     ) throws Exception{
 
-        http.authorizeHttpRequests(auth-> auth
-                .requestMatchers(
-                        HttpMethod.POST,
-                        "/api/auth/register",
-                        "/api/auth/login"
-                ).permitAll()
-                .requestMatchers(
-                        HttpMethod.GET,
-                        "/api/auth/csrf"
-                ).permitAll()
-                .anyRequest().denyAll()
-        );
+        http
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+                .authorizeHttpRequests(auth->auth
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/register",
+                                "/api/auth/login"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/api/projects",
+                                "/api/projects/{id}",
+                                "/api/projects/search"
+                        ).authenticated()
+                        .anyRequest().denyAll()
+                )
+                .oauth2ResourceServer(oauth2->
+                        oauth2.jwt(Customizer.withDefaults())
+                );
 
         return http.build();
     }

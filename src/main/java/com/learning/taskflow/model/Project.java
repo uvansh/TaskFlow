@@ -20,6 +20,10 @@ public class Project extends BaseModel {
     @Column(length = 2000)
     private String description;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "owner_id", nullable = false)
+    private User owner;
+
     @OneToMany(mappedBy = "project",fetch = FetchType.LAZY)
     private List<Task> tasks = new ArrayList<>();
 
@@ -29,6 +33,18 @@ public class Project extends BaseModel {
     public void addTask(Task task){
         tasks.add(task);
         task.setProject(this);
+    }
+
+    public User getOwner() {
+        return owner;
+    }
+
+    public void setOwner(User owner) {
+        this.owner = owner;
+    }
+
+    public void setTasks(List<Task> tasks) {
+        this.tasks = tasks;
     }
 
     public List<Task> getTasks() {

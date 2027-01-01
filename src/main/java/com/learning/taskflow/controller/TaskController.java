@@ -8,9 +8,13 @@ import com.learning.taskflow.dto.task.UpdateTaskRequest;
 import com.learning.taskflow.dto.task.UpdateTaskStatusRequest;
 import com.learning.taskflow.enums.TaskPriority;
 import com.learning.taskflow.enums.TaskStatus;
+import com.learning.taskflow.model.Task;
 import com.learning.taskflow.service.TaskService;
 import jakarta.validation.Valid;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -29,10 +33,13 @@ public class TaskController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskResponse> updateTaskStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateTaskStatusRequest request
+            @Valid @RequestBody UpdateTaskStatusRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ){
+        Long ownerId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(
-                taskService.updateTaskStatus(id,request)
+                taskService
+                        .updateTaskStatus(id,request,ownerId)
         );
     }
 
@@ -43,9 +50,11 @@ public class TaskController {
 
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponse> getTaskById(
-            @PathVariable Long id
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        return ResponseEntity.ok(taskService.getTaskById(id));
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(taskService.getTaskById(id,ownerId));
     }
 
     @GetMapping("/search")
@@ -58,24 +67,30 @@ public class TaskController {
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> updateTask(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateTaskRequest request
+            @Valid @RequestBody UpdateTaskRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        return ResponseEntity.ok(taskService.updateTask(id,request));
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(taskService.updateTask(id,request, ownerId));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(
-            @PathVariable Long id
+            @PathVariable Long id,
+        @AuthenticationPrincipal Jwt jwt
     ){
-        taskService.deleteTask(id);
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        taskService.deleteTask(id,ownerId);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping
     public ResponseEntity<TaskResponse> createTask(
-            @Valid @RequestBody CreateTaskRequest request
+            @Valid @RequestBody CreateTaskRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        TaskResponse response = taskService.createTask(request);
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        TaskResponse response = taskService.createTask(request, ownerId);
         return ResponseEntity
                 .created(URI.create("/api/tasks/"+response.id()))
                 .body(response);
@@ -90,11 +105,14 @@ public class TaskController {
             @RequestParam(required = false) TaskStatus status,
             @RequestParam(required = false) TaskPriority priority,
             @RequestParam(required = false) Long projectId,
-            @RequestParam(required = false) String title
+            @RequestParam(required = false) String title,
+            @AuthenticationPrincipal Jwt jwt
     ){
+        Long ownerId = Long.valueOf(jwt.getSubject());
+
         return ResponseEntity.ok(taskService.getPaginatedTasks(
                 page, size, sortBy, direction,
-                status, priority, projectId, title
+                status, priority, projectId, title, ownerId
         ));
     }
 }
