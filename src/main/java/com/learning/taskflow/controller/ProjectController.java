@@ -8,6 +8,8 @@ import com.learning.taskflow.service.ProjectService;
 import com.learning.taskflow.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -29,9 +31,11 @@ public class ProjectController {
 
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
-            @Valid @RequestBody CreateProjectRequest request
+            @Valid @RequestBody CreateProjectRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        ProjectResponse response = projectService.createProject(request);
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        ProjectResponse response = projectService.createProject(request, ownerId);
 
         return ResponseEntity
                 .created(URI.create("/api/projects/" + response.id()))
@@ -39,17 +43,23 @@ public class ProjectController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProjectResponse>> getProjects(){
-        List<ProjectResponse> projects = projectService.getAllProjects();
+    public ResponseEntity<List<ProjectResponse>> getProjects(
+            @AuthenticationPrincipal Jwt jwt
+    ){
+        Long ownerId = Long.valueOf(jwt.getSubject());
+
+        List<ProjectResponse> projects = projectService.getAllProjects(ownerId);
 
         return ResponseEntity.ok(projects);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponse> getProjectById(
-            @PathVariable Long id
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        return ResponseEntity.ok(projectService.getProjectById(id));
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        return ResponseEntity.ok(projectService.getProjectById(id, ownerId));
     }
 
     @GetMapping("/search")
@@ -62,28 +72,35 @@ public class ProjectController {
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateProjectRequest request
+            @Valid @RequestBody UpdateProjectRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        ProjectResponse project = projectService.updateProject(id,request);
+        Long ownerId = Long.valueOf(jwt.getSubject());
+        ProjectResponse project = projectService.updateProject(id,request, ownerId);
 
         return ResponseEntity.ok(project);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProject(
-            @PathVariable Long id
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
     ){
-        projectService.deleteProject(id);
+        Long ownerId = Long.valueOf(jwt.getSubject());
+
+        projectService.deleteProject(id, ownerId);
 
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/tasks")
     public ResponseEntity<List<TaskResponse>> getProjectTasks(
-            @PathVariable Long id
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        Long ownerId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(
-                taskService.getTasksByProject(id)
+                taskService.getTasksByProject(id, ownerId)
         );
     }
 }

@@ -83,11 +83,24 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final ProjectMapper projectMapper;
 
-    private Task findTaskOrThrow(Long id){
-        return taskRepository.findById(id)
+    private Task findTaskOrThrow(Long id, Long ownerId){
+        return taskRepository.findByIdAndProject_Owner_Id(id, ownerId)
                 .orElseThrow(()->
                         new ResourceNotFoundException(
                                 "Task not found with id: "+id
+                        )
+                );
+    }
+
+    private Project findOwnedProjectOrThrow(
+            Long projectId,
+            Long ownerId
+    ) {
+        return projectRepository
+                .findByIdAndOwner_Id(projectId, ownerId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Project not found with id: " + projectId
                         )
                 );
     }
@@ -122,16 +135,13 @@ public class TaskService {
 
     @Transactional
     public TaskResponse createTask(
-            CreateTaskRequest request
+            CreateTaskRequest request,
+            Long ownerId
     ){
-        Project project = projectRepository
-                .findById(request.projectId())
-                .orElseThrow(()->
-                        new ResourceNotFoundException(
-                                "Project not found with id: "
-                                + request.projectId()
-                        )
-                );
+        Project project = findOwnedProjectOrThrow(
+                request.projectId(),
+                ownerId
+        );
 
         Task task = taskMapper.toEntity(request,project);
         Task savedTask = taskRepository.save(task);
@@ -140,9 +150,9 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public TaskResponse getTaskById(Long id){
+    public TaskResponse getTaskById(Long id, Long ownerId){
 
-        return taskMapper.toResponse(findTaskOrThrow(id));
+        return taskMapper.toResponse(findTaskOrThrow(id, ownerId));
     }
 
     @Transactional(readOnly = true)
@@ -154,19 +164,23 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByProject(Long projectId){
+    public List<TaskResponse> getTasksByProject(
+            Long projectId,
+            Long ownerId
+    ){
+        findOwnedProjectOrThrow(projectId, ownerId);
+
         if(!projectRepository.existsById(projectId)){
             throw  new ResourceNotFoundException(
                     "Project not found with id: "+projectId
             );
         }
 
-        return taskRepository.findAllByProject_Id(projectId)
+        return taskRepository.findAllByProject_IdAndProject_Owner_Id(projectId, ownerId)
                 .stream()
                 .map(taskMapper::toResponse)
                 .toList();
     }
-
     @Transactional(readOnly = true)
     public List<TaskResponse> searchTasks(String title){
         return taskRepository.findAllByTitleContainingIgnoreCase(title)
@@ -178,9 +192,10 @@ public class TaskService {
     @Transactional
     public TaskResponse updateTask(
             Long id,
-            UpdateTaskRequest request
+            UpdateTaskRequest request,
+            Long ownerId
     ){
-        Task task = findTaskOrThrow(id);
+        Task task = findTaskOrThrow(id, ownerId);
 
         Project newProject = projectRepository.findById(request.projectId())
                 .orElseThrow(()->
@@ -200,8 +215,8 @@ public class TaskService {
     }
 
     @Transactional
-    public void deleteTask(Long id){
-        Task task = findTaskOrThrow(id);
+    public void deleteTask(Long id, Long ownerId){
+        Task task = findTaskOrThrow(id, ownerId);
         task.getProject().getTasks().remove(task);
 
         taskRepository.delete(task);
@@ -210,9 +225,10 @@ public class TaskService {
     @Transactional
     public TaskResponse updateTaskStatus(
             Long id,
-            UpdateTaskStatusRequest request
+            UpdateTaskStatusRequest request,
+            Long ownerId
     ){
-        Task task = findTaskOrThrow(id);
+        Task task = findTaskOrThrow(id, ownerId);
         task.setStatus(request.status());
 
         taskRepository.flush();
@@ -229,7 +245,8 @@ public class TaskService {
             TaskStatus status,
             TaskPriority priority,
             Long projectId,
-            String title
+            String title,
+            Long ownerId
     ){
         validatePagination(page,size,sortBy,direction);
 
@@ -244,7 +261,7 @@ public class TaskService {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Specification<Task> specification = TaskSpecification.filterTasks(
-                status,priority,projectId,title
+                status,priority,projectId,title,ownerId
         );
 
         Page<TaskResponse> result = taskRepository

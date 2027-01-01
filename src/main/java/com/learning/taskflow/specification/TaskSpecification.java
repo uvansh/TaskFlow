@@ -28,6 +28,19 @@ public class TaskSpecification {
                 );
     }
 
+    public static Specification<Task> belongsToOwner(
+            Long ownerId
+    ) {
+
+        return (root, query, cb) ->
+                cb.equal(
+                        root.get("project")
+                                .get("owner")
+                                .get("id"),
+                        ownerId
+                );
+    }
+
     public static Specification<Task> belongsToProject(Long projectId){
         return (root,query,criteriaBuilder)->
                 criteriaBuilder.equal(
@@ -48,38 +61,28 @@ public class TaskSpecification {
             TaskStatus status,
             TaskPriority priority,
             Long projectId,
-            String title
-    ){
-        return (root,query,cb)->{
-            List<Predicate> predicates = new ArrayList<>();
+            String title,
+            Long ownerId
+    ) {
 
-            if(status!=null){
-                predicates.add(
-                        hasStatus(status).toPredicate(root,query,cb)
-                );
-            }
-            if(priority!=null){
-                predicates.add(
-                        hasPriority(priority).toPredicate(root,query,cb)
-                );
-            }
+        Specification<Task> spec = belongsToOwner(ownerId);
 
-            if(projectId!=null){
-                predicates.add(
-                        belongsToProject(projectId)
-                                .toPredicate(root,query,cb)
-                );
-            }
+        if (status != null) {
+            spec = spec.and(hasStatus(status));
+        }
 
-            if(title!=null && !title.isBlank()){
-                predicates.add(
-                        titleContains(title)
-                                .toPredicate(root, query, cb)
-                );
-            }
+        if (priority != null) {
+            spec = spec.and(hasPriority(priority));
+        }
 
-            return cb.and(predicates.toArray(new Predicate[0]));
-        };
+        if (projectId != null) {
+            spec = spec.and(belongsToProject(projectId));
+        }
 
+        if (title != null && !title.isBlank()) {
+            spec = spec.and(titleContains(title));
+        }
+
+        return spec;
     }
 }

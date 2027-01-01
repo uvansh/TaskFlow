@@ -14,6 +14,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
     List<Task> findAllByStatus(TaskStatus status);
@@ -35,5 +36,24 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     Page<Task> findAll(
             @NonNull Specification<Task> spec,
             @NonNull Pageable pageable
+    );
+
+    Optional<Task> findByIdAndProject_Owner_Id(
+            Long id,
+            Long ownerId
+    );
+
+    List<Task> findAllByProject_Owner_Id(
+            Long ownerId
+    );
+
+    List<Task> findAllByProject_IdAndProject_Owner_Id(
+            Long projectId,
+            Long ownerId
+    );
+
+    List<Task> findAllByTitleContainingIgnoreCaseAndProject_Owner_Id(
+            String title,
+            Long ownerId
     );
 }
