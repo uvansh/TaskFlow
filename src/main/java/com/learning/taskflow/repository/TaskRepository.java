@@ -56,4 +56,17 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
             String title,
             Long ownerId
     );
+
+    long countByProject_Owner_Id(Long ownerId);
+
+    long countByProject_Owner_IdAndStatus(
+            Long ownerId,
+            TaskStatus status
+    );
+
+    long countByProject_Owner_IdAndDueDateBeforeAndStatusNot(
+            Long ownerId,
+            LocalDateTime date,
+            TaskStatus status
+    );
 }

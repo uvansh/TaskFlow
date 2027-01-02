@@ -41,7 +41,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/projects",
                                 "/api/projects/{id}",
-                                "/api/projects/search"
+                                "/api/projects/search",
+                                "/api/dashboard"
                         ).authenticated()
                         .anyRequest().denyAll()
                 )

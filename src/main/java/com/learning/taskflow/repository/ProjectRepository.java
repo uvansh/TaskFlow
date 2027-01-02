@@ -34,11 +34,15 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             Long ownerId
     );
 
+    long countByOwner_Id(Long ownerId);
+
     boolean existsByNameIgnoreCaseAndOwner_IdAndIdNot(
             String name,
             Long ownerId,
             Long id
     );
+
+    Long owner(User owner);
 
     Long owner(User owner);
 }
