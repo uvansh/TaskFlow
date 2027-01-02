@@ -25,16 +25,17 @@ public class DashboardService {
 
 
     @Transactional(readOnly = true)
-    public DashboardResponse getDashboardStatus(){
-        long totalTasks = taskRepository.count();
-        long completedTasks = taskRepository.countByStatus(TaskStatus.COMPLETED);
-        long pendingTasks = taskRepository.countByStatus(TaskStatus.PENDING);
-        long inProgressTasks = taskRepository.countByStatus(TaskStatus.IN_PROGRESS);
-        long overdueTasks = taskRepository.countByDueDateBeforeAndStatusNot(
+    public DashboardResponse getDashboardStatus(Long ownerId){
+        long totalTasks = taskRepository.countByProject_Owner_Id(ownerId);
+        long completedTasks = taskRepository.countByProject_Owner_IdAndStatus(ownerId, TaskStatus.COMPLETED);
+        long pendingTasks = taskRepository.countByProject_Owner_IdAndStatus(ownerId, TaskStatus.PENDING);
+        long inProgressTasks = taskRepository.countByProject_Owner_IdAndStatus(ownerId, TaskStatus.IN_PROGRESS);
+        long overdueTasks = taskRepository.countByProject_Owner_IdAndDueDateBeforeAndStatusNot(
+                ownerId,
                 LocalDate.now().atStartOfDay(),
                 TaskStatus.COMPLETED
         );
-        long totalProjects = projectRepository.count();
+        long totalProjects = projectRepository.countByOwner_Id(ownerId);
         double completionPercentage = totalTasks == 0
                 ? 0.0
                 : (completedTasks*100.0)/totalTasks;
